@@ -1,0 +1,7 @@
+.pio/
+.vscode/
+include/secrets.h
+evidence/**/*.png
+evidence/**/*.jpg
+evidence/**/*.jpeg
+

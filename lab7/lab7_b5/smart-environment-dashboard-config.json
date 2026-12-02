@@ -1,0 +1,37 @@
+{
+  "viewMode": "split",
+  "widgets": {
+    "temp": {
+      "label": "Nhiệt độ phòng",
+      "icon": "🌡️",
+      "color": "#ef4444"
+    },
+    "hum": {
+      "label": "Độ ẩm không khí",
+      "icon": "💧",
+      "color": "#06b6d4"
+    },
+    "chart": {
+      "label": "Biểu đồ lịch sử độ ẩm",
+      "icon": "📈",
+      "color": "#38bdf8"
+    },
+    "switch": {
+      "label": "Công tắc đèn chính",
+      "icon": "💡",
+      "color": "#f59e0b"
+    },
+    "slider": {
+      "label": "Tốc độ quạt / Độ sáng",
+      "icon": "🌀",
+      "color": "#a855f7"
+    }
+  },
+  "state": {
+    "temp": 28.031708152516334,
+    "hum": 66.10679091234415,
+    "lightOn": true,
+    "sliderVal": 65,
+    "chartRange": "live"
+  }
+}

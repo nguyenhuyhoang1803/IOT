@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 7 - Bài 5: Smart Environment IoT Dashboard (Web &amp; Mobile Sync)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .segmented button {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .segmented button.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: #0ea5e9;
+      border-color: #0ea5e9;
+      color: #0f172a;
+    }
+    .btn-primary:hover { background: #38bdf8; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      gap: 24px;
+    }
+    .workspace.mode-web { grid-template-columns: 1fr; }
+    .workspace.mode-mobile { grid-template-columns: 1fr; justify-items: center; }
+    .workspace.mode-split { grid-template-columns: 1fr 390px; align-items: start; }
+
+    @media (max-width: 1024px) {
+      .workspace.mode-split { grid-template-columns: 1fr; justify-items: center; }
+    }
+
+    /* Section Groups */
+    .dashboard-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .group-box {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .group-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .group-badge {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .grid-sensors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .span-2 { grid-column: span 2; }
+
+    @media (max-width: 720px) {
+      .grid-sensors, .grid-controls { grid-template-columns: 1fr; }
+      .span-2 { grid-column: span 1; }
+    }
+
+    /* Widget Card */
+    .widget {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--w-color, #38bdf8);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .widget:hover { border-color: var(--w-color, #38bdf8); }
+    .widget-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .widget-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .widget-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .pin-tag {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--w-color, #38bdf8);
+      border: 1px solid var(--border);
+    }
+    .edit-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .edit-btn:hover { background: var(--surface-2); color: var(--text); }
+
+    /* Gauge */
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .gauge-svg { width: 190px; height: 115px; overflow: visible; }
+    .gauge-value {
+      font-size: 30px;
+      font-weight: 800;
+      margin-top: -18px;
+      color: var(--w-color, #38bdf8);
+    }
+    .gauge-range {
+      width: 170px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Value Display */
+    .value-big {
+      font-size: 40px;
+      font-weight: 800;
+      color: var(--w-color, #22c55e);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 10px 0;
+    }
+    .value-unit { font-size: 18px; color: var(--muted); font-weight: 600; }
+    .progress-bar {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--w-color, #22c55e);
+      transition: width 0.3s ease;
+    }
+
+    /* Chart */
+    .chart-controls {
+      display: flex;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--w-color, #38bdf8);
+      color: #0f172a;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .chart-canvas {
+      width: 100%;
+      height: 170px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    /* Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+    .switch-state {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .toggle {
+      position: relative;
+      width: 62px;
+      height: 34px;
+      cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .toggle-track::before {
+      content: '';
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      left: 4px;
+      top: 4px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.2s;
+    }
+    .toggle input:checked + .toggle-track {
+      background: var(--w-color, #f59e0b);
+    }
+    .toggle input:checked + .toggle-track::before {
+      transform: translateX(28px);
+    }
+
+    /* Slider */
+    .slider-wrap { display: flex; flex-direction: column; gap: 10px; padding: 6px 0; }
+    .slider-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--w-color, #a855f7);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--w-color, #a855f7);
+      height: 8px;
+      cursor: pointer;
+    }
+
+    /* Mobile Phone Frame */
+    .phone-frame {
+      width: 375px;
+      max-width: 100%;
+      background: #0b1120;
+      border: 10px solid #1e293b;
+      border-radius: 38px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-notch {
+      height: 26px;
+      background: #1e293b;
+      width: 130px;
+      margin: 0 auto;
+      border-bottom-left-radius: 16px;
+      border-bottom-right-radius: 16px;
+    }
+    .phone-header {
+      padding: 10px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .phone-header strong { font-size: 14px; }
+    .phone-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+    .phone-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .phone-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .phone-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--w-color, #38bdf8);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .phone-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .phone-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--w-color, #38bdf8);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h3 { font-size: 16px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input[type="text"], .field select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .color-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .color-dot.selected { border-color: #fff; transform: scale(1.1); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0ea5e9;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: 0.2s;
+      pointer-events: none;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🌿</div>
+      <div>
+        <h1>Smart Environment Dashboard</h1>
+        <p>Lab 7 – Bài 5: Đồng bộ bố cục Web Console &amp; Mobile App</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span class="status-pill"><span class="dot"></span> Synced • Live</span>
+
+      <div class="segmented" role="tablist" aria-label="Chế độ xem">
+        <button id="btnModeSplit" class="active" onclick="setViewMode('split')">Web + Mobile</button>
+        <button id="btnModeWeb" onclick="setViewMode('web')">Web Console</button>
+        <button id="btnModeMobile" onclick="setViewMode('mobile')">Mobile App</button>
+      </div>
+
+      <button class="btn" onclick="toggleSim()" id="btnSim">⏸ Tạm dừng giả lập</button>
+      <button class="btn btn-primary" onclick="saveConfig()">💾 Lưu cấu hình</button>
+      <button class="btn" onclick="exportConfig()">⬇ Xuất JSON</button>
+    </div>
+  </header>
+
+  <main id="workspace" class="workspace mode-split">
+    <!-- WEB CONSOLE PANEL -->
+    <section id="webPanel" class="dashboard-panel">
+      <!-- Group 1: Sensors -->
+      <div class="group-box">
+        <div class="group-header">
+          <div class="group-title">📡 Khu vực hiển thị cảm biến (Monitoring)</div>
+          <span class="group-badge">Virtual Pins: V0, V1, V2</span>
+        </div>
+        <div class="grid-sensors">
+          <!-- V0: Temperature Gauge -->
+          <div class="widget" id="w-temp">
+            <div class="widget-head">
+              <div class="widget-title">
+                <span class="widget-icon" data-icon="temp">🌡️</span>
+                <span data-label="temp">Nhiệt độ phòng</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="pin-tag">V0</span>
+                <button class="edit-btn" title="Tùy chỉnh widget" onclick="openEditor('temp')">⚙️</button>
+              </div>
+            </div>
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 200 115">
+                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+                <path id="tempArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#ef4444" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="120"/>
+              </svg>
+              <div class="gauge-value" id="tempVal">27.5 °C</div>
+              <div class="gauge-range"><span>0 °C</span><span>25 °C</span><span>50 °C</span></div>
+            </div>
+          </div>
+
+          <!-- V1: Humidity Value Display -->
+          <div class="widget" id="w-hum">
+            <div class="widget-head">
+              <div class="widget-title">
+                <span class="widget-icon" data-icon="hum">💧</span>
+                <span data-label="hum">Độ ẩm không khí</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="pin-tag">V1</span>
+                <button class="edit-btn" title="Tùy chỉnh widget" onclick="openEditor('hum')">⚙️</button>
+              </div>
+            </div>
+            <div class="value-big">
+              <span id="humVal">64</span><span class="value-unit">%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="humBar" style="width: 64%;"></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);" id="humHint">Trạng thái: Lý tưởng (40% – 70%)</div>
+          </div>
+
+          <!-- V2: History Chart -->
+          <div class="widget span-2" id="w-chart">
+            <div class="widget-head">
+              <div class="widget-title">
+                <span class="widget-icon" data-icon="chart">📈</span>
+                <span data-label="chart">Biểu đồ lịch sử độ ẩm</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="chart-controls">
+                  <button class="chip active" onclick="setRange('live', this)">Live</button>
+                  <button class="chip" onclick="setRange('1h', this)">1 giờ qua</button>
+                  <button class="chip" onclick="setRange('1d', this)">1 ngày qua</button>
+                </div>
+                <span class="pin-tag">V2</span>
+                <button class="edit-btn" title="Tùy chỉnh widget" onclick="openEditor('chart')">⚙️</button>
+              </div>
+            </div>
+            <canvas id="historyChart" class="chart-canvas" width="760" height="170"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 2: Controls -->
+      <div class="group-box">
+        <div class="group-header">
+          <div class="group-title">🎛️ Khu vực điều khiển thiết bị (Controls)</div>
+          <span class="group-badge">Virtual Pins: V3, V4</span>
+        </div>
+        <div class="grid-controls">
+          <!-- V3: Light Switch -->
+          <div class="widget" id="w-switch">
+            <div class="widget-head">
+              <div class="widget-title">
+                <span class="widget-icon" data-icon="switch">💡</span>
+                <span data-label="switch">Công tắc đèn chính</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="pin-tag">V3</span>
+                <button class="edit-btn" title="Tùy chỉnh widget" onclick="openEditor('switch')">⚙️</button>
+              </div>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-state" id="switchText">ĐANG BẬT (ON)</div>
+                <div style="font-size:12px;color:var(--muted);">Gửi tín hiệu 1 / 0 xuống thiết bị</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="webSwitch" checked onchange="setLight(this.checked)" />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- V4: Dimmer / Fan Slider -->
+          <div class="widget" id="w-slider">
+            <div class="widget-head">
+              <div class="widget-title">
+                <span class="widget-icon" data-icon="slider">🌀</span>
+                <span data-label="slider">Tốc độ quạt / Độ sáng</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="pin-tag">V4</span>
+                <button class="edit-btn" title="Tùy chỉnh widget" onclick="openEditor('slider')">⚙️</button>
+              </div>
+            </div>
+            <div class="slider-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span class="slider-val" id="sliderText">65%</span>
+                <span style="font-size:12px;color:var(--muted);">Dải giá trị: 0 – 100</span>
+              </div>
+              <input type="range" id="webSlider" min="0" max="100" value="65" oninput="setSlider(this.value)" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOBILE APP SYNCED PREVIEW -->
+    <aside id="mobilePanel" class="phone-frame" aria-label="Giao diện Mobile App">
+      <div class="phone-notch"></div>
+      <div class="phone-header">
+        <strong>📱 Smart Environment</strong>
+        <span style="font-size:11px;color:#4ade80;">● Online</span>
+      </div>
+      <div class="phone-body">
+        <div class="phone-section-label">📡 Cảm biến môi trường</div>
+        <div class="phone-grid-2">
+          <div class="phone-card" id="m-temp">
+            <div class="phone-card-head">
+              <span><span data-icon="temp">🌡️</span> <span data-label="temp">Nhiệt độ phòng</span></span>
+            </div>
+            <div class="phone-val" id="mTempVal">27.5 °C</div>
+            <div style="font-size:11px;color:var(--muted);">Pin V0 • 0–50°C</div>
+          </div>
+
+          <div class="phone-card" id="m-hum">
+            <div class="phone-card-head">
+              <span><span data-icon="hum">💧</span> <span data-label="hum">Độ ẩm không khí</span></span>
+            </div>
+            <div class="phone-val" id="mHumVal">64%</div>
+            <div style="font-size:11px;color:var(--muted);">Pin V1 • 0–100%</div>
+          </div>
+        </div>
+
+        <div class="phone-card" id="m-chart">
+          <div class="phone-card-head">
+            <span><span data-icon="chart">📈</span> <span data-label="chart">Biểu đồ lịch sử độ ẩm</span></span>
+            <span style="font-size:11px;color:var(--muted);" id="mChartRange">Live</span>
+          </div>
+          <canvas id="mobileChart" class="chart-canvas" style="height:105px;" width="310" height="105"></canvas>
+        </div>
+
+        <div class="phone-section-label">🎛️ Điều khiển thiết bị</div>
+        <div class="phone-card" id="m-switch">
+          <div class="phone-card-head">
+            <span><span data-icon="switch">💡</span> <span data-label="switch">Công tắc đèn chính</span></span>
+            <span class="pin-tag">V3</span>
+          </div>
+          <div class="switch-row" style="padding:4px 0 0;">
+            <span id="mSwitchText" style="font-weight:700;">ON</span>
+            <label class="toggle">
+              <input type="checkbox" id="mobileSwitch" checked onchange="setLight(this.checked)" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="phone-card" id="m-slider">
+          <div class="phone-card-head">
+            <span><span data-icon="slider">🌀</span> <span data-label="slider">Tốc độ quạt / Độ sáng</span></span>
+            <strong id="mSliderText">65%</strong>
+          </div>
+          <input type="range" id="mobileSlider" min="0" max="100" value="65" oninput="setSlider(this.value)" />
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Widget Customizer Modal -->
+  <div id="editorModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>⚙️ Tùy chỉnh Widget</h3>
+      <div class="field">
+        <label for="editLabel">Tên nhãn (Label)</label>
+        <input type="text" id="editLabel" />
+      </div>
+      <div class="field">
+        <label for="editIcon">Biểu tượng (Icon)</label>
+        <select id="editIcon">
+          <option value="🌡️">🌡️ Nhiệt kế</option>
+          <option value="🔥">🔥 Nhiệt độ cao</option>
+          <option value="💧">💧 Giọt nước</option>
+          <option value="🌧️">🌧️ Độ ẩm</option>
+          <option value="📈">📈 Biểu đồ</option>
+          <option value="📊">📊 Thống kê</option>
+          <option value="💡">💡 Bóng đèn</option>
+          <option value="🔌">🔌 Công tắc nguồn</option>
+          <option value="🌀">🌀 Quạt</option>
+          <option value="🔆">🔆 Độ sáng</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Màu chủ đạo</label>
+        <div class="color-row" id="colorPalette"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeEditor()">Hủy</button>
+        <button class="btn btn-primary" onclick="applyEditor()">Áp dụng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Đã lưu cấu hình Dashboard!</div>
+
+  <script>
+    const STORAGE_KEY = 'lab7_b5_dashboard_config_v1';
+    const COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#38bdf8', '#6366f1', '#a855f7', '#ec4899'];
+
+    const defaultConfig = {
+      viewMode: 'split',
+      widgets: {
+        temp:   { label: 'Nhiệt độ phòng',       icon: '🌡️', color: '#ef4444' },
+        hum:    { label: 'Độ ẩm không khí',      icon: '💧', color: '#06b6d4' },
+        chart:  { label: 'Biểu đồ lịch sử độ ẩm', icon: '📈', color: '#38bdf8' },
+        switch: { label: 'Công tắc đèn chính',   icon: '💡', color: '#f59e0b' },
+        slider: { label: 'Tốc độ quạt / Độ sáng', icon: '🌀', color: '#a855f7' }
+      },
+      state: {
+        temp: 27.5,
+        hum: 64,
+        lightOn: true,
+        sliderVal: 65,
+        chartRange: 'live'
+      }
+    };
+
+    let config = loadConfig();
+    let simRunning = true;
+    let editingKey = null;
+    let selectedColor = '#38bdf8';
+
+    // History data buffers
+    const historyData = {
+      live: [60, 61, 63, 62, 64, 65, 63, 64, 66, 65, 64, 64],
+      '1h': [58, 59, 60, 62, 61, 63, 64, 66, 65, 64, 63, 64],
+      '1d': [52, 55, 60, 68, 72, 70, 66, 63, 61, 62, 64, 65]
+    };
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return structuredClone(defaultConfig);
+    }
+
+    function applyWidgetStyles() {
+      for (const [key, w] of Object.entries(config.widgets)) {
+        const webEl = document.getElementById('w-' + key);
+        const mobEl = document.getElementById('m-' + key);
+        if (webEl) webEl.style.setProperty('--w-color', w.color);
+        if (mobEl) mobEl.style.setProperty('--w-color', w.color);
+        document.querySelectorAll(`[data-label="${key}"]`).forEach(el => el.textContent = w.label);
+        document.querySelectorAll(`[data-icon="${key}"]`).forEach(el => el.textContent = w.icon);
+      }
+      document.getElementById('tempArc').setAttribute('stroke', config.widgets.temp.color);
+      drawCharts();
+    }
+
+    function updateTelemetryUI() {
+      const { temp, hum, lightOn, sliderVal } = config.state;
+      // Gauge V0
+      const pct = Math.max(0, Math.min(1, temp / 50));
+      const dashLen = 251.3;
+      document.getElementById('tempArc').setAttribute('stroke-dashoffset', (dashLen * (1 - pct)).toFixed(1));
+      document.getElementById('tempVal').textContent = `${temp.toFixed(1)} °C`;
+      document.getElementById('mTempVal').textContent = `${temp.toFixed(1)} °C`;
+
+      // Humidity V1
+      document.getElementById('humVal').textContent = Math.round(hum);
+      document.getElementById('mHumVal').textContent = `${Math.round(hum)}%`;
+      document.getElementById('humBar').style.width = `${Math.round(hum)}%`;
+      const hint = hum < 40 ? 'Hơi khô (< 40%)' : hum > 70 ? 'Độ ẩm cao (> 70%)' : 'Lý tưởng (40% – 70%)';
+      document.getElementById('humHint').textContent = `Trạng thái: ${hint}`;
+
+      // Switch V3
+      document.getElementById('webSwitch').checked = lightOn;
+      document.getElementById('mobileSwitch').checked = lightOn;
+      document.getElementById('switchText').textContent = lightOn ? 'ĐANG BẬT (ON)' : 'ĐANG TẮT (OFF)';
+      document.getElementById('mSwitchText').textContent = lightOn ? 'ON' : 'OFF';
+
+      // Slider V4
+      document.getElementById('webSlider').value = sliderVal;
+      document.getElementById('mobileSlider').value = sliderVal;
+      document.getElementById('sliderText').textContent = `${sliderVal}%`;
+      document.getElementById('mSliderText').textContent = `${sliderVal}%`;
+
+      drawCharts();
+    }
+
+    function drawLineChart(canvasId, data, color) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 16, right: 16, bottom: 22, left: 32 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px Segoe UI, sans-serif';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (plotH * i) / 4;
+        const val = 100 - i * 25;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(val + '%', 4, y + 4);
+      }
+
+      // Line
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const x = pad.left + (plotW * i) / (data.length - 1);
+        const y = pad.top + plotH * (1 - v / 100);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Area fill
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.lineTo(pad.left, pad.top + plotH);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+      grad.addColorStop(0, color + '55');
+      grad.addColorStop(1, color + '00');
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    function drawCharts() {
+      const data = historyData[config.state.chartRange] || historyData.live;
+      const color = config.widgets.chart.color;
+      drawLineChart('historyChart', data, color);
+      drawLineChart('mobileChart', data, color);
+    }
+
+    function setLight(val) {
+      config.state.lightOn = val;
+      updateTelemetryUI();
+    }
+
+    function setSlider(val) {
+      config.state.sliderVal = Number(val);
+      updateTelemetryUI();
+    }
+
+    function setRange(range, btn) {
+      config.state.chartRange = range;
+      document.querySelectorAll('.chart-controls .chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const labels = { live: 'Live', '1h': '1 giờ qua', '1d': '1 ngày qua' };
+      document.getElementById('mChartRange').textContent = labels[range];
+      drawCharts();
+    }
+
+    function setViewMode(mode) {
+      config.viewMode = mode;
+      const ws = document.getElementById('workspace');
+      ws.className = 'workspace mode-' + mode;
+      document.getElementById('webPanel').classList.toggle('hidden', mode === 'mobile');
+      document.getElementById('mobilePanel').classList.toggle('hidden', mode === 'web');
+      document.getElementById('btnModeSplit').classList.toggle('active', mode === 'split');
+      document.getElementById('btnModeWeb').classList.toggle('active', mode === 'web');
+      document.getElementById('btnModeMobile').classList.toggle('active', mode === 'mobile');
+    }
+
+    function toggleSim() {
+      simRunning = !simRunning;
+      document.getElementById('btnSim').textContent = simRunning ? '⏸ Tạm dừng giả lập' : '▶ Tiếp tục giả lập';
+    }
+
+    function openEditor(key) {
+      editingKey = key;
+      const w = config.widgets[key];
+      document.getElementById('editLabel').value = w.label;
+      document.getElementById('editIcon').value = w.icon;
+      selectedColor = w.color;
+      const palette = document.getElementById('colorPalette');
+      palette.innerHTML = '';
+      COLORS.forEach(c => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'color-dot' + (c === selectedColor ? ' selected' : '');
+        dot.style.background = c;
+        dot.onclick = () => {
+          selectedColor = c;
+          palette.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+          dot.classList.add('selected');
+        };
+        palette.appendChild(dot);
+      });
+      document.getElementById('editorModal').classList.add('open');
+    }
+
+    function closeEditor() {
+      document.getElementById('editorModal').classList.remove('open');
+    }
+
+    function applyEditor() {
+      if (!editingKey) return;
+      config.widgets[editingKey] = {
+        label: document.getElementById('editLabel').value.trim() || config.widgets[editingKey].label,
+        icon: document.getElementById('editIcon').value,
+        color: selectedColor
+      };
+      applyWidgetStyles();
+      closeEditor();
+      showToast('Đã cập nhật & đồng bộ Widget lên Web + Mobile!');
+    }
+
+    function saveConfig() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      showToast('💾 Đã lưu cấu hình Dashboard hoàn chỉnh!');
+    }
+
+    function exportConfig() {
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smart-environment-dashboard-config.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('⬇ Đã xuất file cấu hình JSON!');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // Live sensor simulation (every 2s)
+    setInterval(() => {
+      if (!simRunning) return;
+      config.state.temp = Math.max(18, Math.min(42, config.state.temp + (Math.random() - 0.5) * 1.2));
+      config.state.hum = Math.max(30, Math.min(90, config.state.hum + (Math.random() - 0.5) * 3));
+      historyData.live.push(Math.round(config.state.hum));
+      if (historyData.live.length > 16) historyData.live.shift();
+      updateTelemetryUI();
+    }, 2000);
+
+    // Init
+    setViewMode(config.viewMode || 'split');
+    applyWidgetStyles();
+    updateTelemetryUI();
+  </script>
+</body>
+</html>
