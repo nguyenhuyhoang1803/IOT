@@ -1,0 +1,100 @@
+{
+  "ruleChain": {
+    "name": "Smart_Environment_Alert_Filter",
+    "type": "CORE",
+    "root": false
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Telemetry của bài",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "var name = metadata.deviceName || '';\nvar device = \"Lab9-bai2\";\nreturn msgType === 'POST_TELEMETRY_REQUEST' &&\n    (name === device || name.indexOf(device + '-') === 0) &&\n    msg !== null && typeof msg.temperature === 'number' && isFinite(msg.temperature);"
+        },
+        "additionalInfo": {
+          "layoutX": 250,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Thông tin mẫu đo",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "metadata.labDevice = metadata.deviceName;\nmetadata.labTemperature = String(msg.temperature);\nvar ts = Number(metadata.ts);\nmetadata.labTime = new Date(ts > 0 ? ts : Date.now()).toISOString();\nreturn {msg: msg, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "layoutX": 495,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Nhiệt độ > 35 °C?",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return msg.temperature > 35;"
+        },
+        "additionalInfo": {
+          "layoutX": 735,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Vượt ngưỡng",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return '[Lab9 bai2] Vượt ngưỡng ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 990,
+          "layoutY": 235
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Không phát sinh cảnh báo mới",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return '[Lab9 bai2] Không phát sinh cảnh báo mới ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 1500,
+          "layoutY": 700
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "True"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 2,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "True"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 4,
+        "type": "False"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}

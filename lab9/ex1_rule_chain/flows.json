@@ -1,0 +1,64 @@
+{
+  "ruleChain": {
+    "name": "Smart_Environment_Alert",
+    "type": "CORE",
+    "root": false
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Telemetry của bài",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "var name = metadata.deviceName || '';\nvar device = \"Lab9-bai1\";\nreturn msgType === 'POST_TELEMETRY_REQUEST' &&\n    (name === device || name.indexOf(device + '-') === 0) &&\n    msg !== null && typeof msg.temperature === 'number' && isFinite(msg.temperature);"
+        },
+        "additionalInfo": {
+          "layoutX": 250,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Thông tin mẫu đo",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "metadata.labDevice = metadata.deviceName;\nmetadata.labTemperature = String(msg.temperature);\nvar ts = Number(metadata.ts);\nmetadata.labTime = new Date(ts > 0 ? ts : Date.now()).toISOString();\nreturn {msg: msg, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "layoutX": 495,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Telemetry đã nhận",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return '[Lab9 bai1] Telemetry đã nhận ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 740,
+          "layoutY": 320
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "True"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 2,
+        "type": "Success"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}

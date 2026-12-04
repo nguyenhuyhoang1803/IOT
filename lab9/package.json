@@ -1,0 +1,26 @@
+{
+  "name": "iot-lab9-thingsboard-alerts",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "ex1": "node scripts/telemetry.cjs ex1_rule_chain",
+    "ex2": "node scripts/telemetry.cjs ex2_threshold_filter",
+    "ex3": "node scripts/telemetry.cjs ex3_create_alarm",
+    "ex4": "node scripts/telemetry.cjs ex4_email_alert",
+    "ex5": "node scripts/telemetry.cjs ex5_full_pipeline",
+    "hw1": "node scripts/telemetry.cjs hw1_severity_levels",
+    "hw2": "node scripts/telemetry.cjs hw2_telegram_alert",
+    "hw3": "node scripts/telemetry.cjs hw3_auto_clear",
+    "build:ex1": "pio run -d ex1_rule_chain/wokwi",
+    "build:ex2": "pio run -d ex2_threshold_filter/wokwi",
+    "build:ex3": "pio run -d ex3_create_alarm/wokwi",
+    "build:ex4": "pio run -d ex4_email_alert/wokwi",
+    "build:ex5": "pio run -d ex5_full_pipeline/wokwi",
+    "build:hw1": "pio run -d hw1_severity_levels/wokwi",
+    "build:hw2": "pio run -d hw2_telegram_alert/wokwi",
+    "build:hw3": "pio run -d hw3_auto_clear/wokwi",
+    "test": "node --test scripts/flows.test.cjs",
+    "test:platform": "node scripts/verify-platform.cjs"
+  }
+}

@@ -1,0 +1,7 @@
+.pio/
+.pio-cache/
+__pycache__/
+node_modules/
+.env
+wokwi-secrets.h
+*.log

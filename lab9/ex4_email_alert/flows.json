@@ -1,0 +1,185 @@
+{
+  "ruleChain": {
+    "name": "Smart_Environment_Alert_Email",
+    "type": "CORE",
+    "root": false
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Telemetry của bài",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "var name = metadata.deviceName || '';\nvar device = \"Lab9-bai4\";\nreturn msgType === 'POST_TELEMETRY_REQUEST' &&\n    (name === device || name.indexOf(device + '-') === 0) &&\n    msg !== null && typeof msg.temperature === 'number' && isFinite(msg.temperature);"
+        },
+        "additionalInfo": {
+          "layoutX": 250,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Thông tin mẫu đo",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "metadata.labDevice = metadata.deviceName;\nmetadata.labTemperature = String(msg.temperature);\nvar ts = Number(metadata.ts);\nmetadata.labTime = new Date(ts > 0 ? ts : Date.now()).toISOString();\nreturn {msg: msg, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "layoutX": 495,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Nhiệt độ > 35 °C?",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return msg.temperature > 35;"
+        },
+        "additionalInfo": {
+          "layoutX": 735,
+          "layoutY": 320
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Nhiệt độ cao",
+        "configurationVersion": 0,
+        "configuration": {
+          "alarmType": "HighTemperatureAlert",
+          "severity": "CRITICAL",
+          "scriptLang": "JS",
+          "alarmDetailsBuildJs": "return {title: 'Nhiệt độ cao', temperature: msg.temperature, time: metadata.labTime};",
+          "useMessageAlarmData": false,
+          "dynamicSeverity": false,
+          "propagate": false
+        },
+        "additionalInfo": {
+          "layoutX": 1000,
+          "layoutY": 200
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Alarm đã cập nhật",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return '[Lab9 bai4] Alarm đã cập nhật ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 1260,
+          "layoutY": 455
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.mail.TbMsgToEmailNode",
+        "name": "To Email",
+        "configurationVersion": 0,
+        "configuration": {
+          "fromTemplate": "sensor@lab9.test",
+          "toTemplate": "alerts@lab9.test",
+          "subjectTemplate": "[Lab9] Critical · ${labDevice}",
+          "bodyTemplate": "Thiết bị ${labDevice} ghi nhận ${labTemperature} °C lúc ${labTime}.",
+          "mailBodyType": "false"
+        },
+        "additionalInfo": {
+          "layoutX": 1290,
+          "layoutY": 340
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.mail.TbSendEmailNode",
+        "name": "Send Email → Mailpit",
+        "configurationVersion": 0,
+        "configuration": {
+          "useSystemSmtpSettings": false,
+          "smtpHost": "mailpit",
+          "smtpPort": 1025,
+          "smtpProtocol": "smtp",
+          "timeout": 10000,
+          "enableTls": false,
+          "enableProxy": false
+        },
+        "additionalInfo": {
+          "layoutX": 1530,
+          "layoutY": 340
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "SMTP accepted",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return '[Lab9 bai4] SMTP accepted ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 1770,
+          "layoutY": 340
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Không phát sinh cảnh báo mới",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return '[Lab9 bai4] Không phát sinh cảnh báo mới ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 1500,
+          "layoutY": 700
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "True"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 2,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "True"
+      },
+      {
+        "fromIndex": 3,
+        "toIndex": 4,
+        "type": "Updated"
+      },
+      {
+        "fromIndex": 3,
+        "toIndex": 5,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 6,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 8,
+        "type": "False"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}

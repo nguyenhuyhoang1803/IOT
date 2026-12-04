@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "author": "IoT Lab 9 - bai1",
+  "editor": "wokwi",
+  "parts": [
+    {"type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {}},
+    {"type": "wokwi-potentiometer", "id": "temperature", "top": 25, "left": 210,
+     "attrs": {"value": "300"}}
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+    ["temperature:VCC", "esp:3V3", "red", []],
+    ["temperature:GND", "esp:GND.2", "black", []],
+    ["temperature:SIG", "esp:34", "green", []]
+  ],
+  "dependencies": {}
+}

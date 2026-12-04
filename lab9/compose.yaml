@@ -1,0 +1,40 @@
+name: iot-lab9
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: thingsboard
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "thingsboard"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  thingsboard-ce:
+    image: thingsboard/tb-node:4.3.1.9
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:1883:1883"
+    environment:
+      TB_SERVICE_ID: lab9-ce
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/thingsboard
+      SPRING_DATASOURCE_PASSWORD: postgres
+      TB_QUEUE_TYPE: in-memory
+    depends_on:
+      postgres:
+        condition: service_healthy
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:8025:8025"
+  telegram-demo:
+    image: python:3.12-alpine
+    command: ["python", "-u", "/app/telegram_demo.py"]
+    volumes:
+      - ./scripts/telegram_demo.py:/app/telegram_demo.py:ro
+    ports:
+      - "127.0.0.1:8091:8091"
+volumes:
+  db:
